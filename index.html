@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SMF Services — Planning Métallerie</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ====== ÉCRAN DE CONNEXION PROFIL ====== -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">⚙</div>
+      <div>
+        <div class="login-logo-title">SMF Services</div>
+        <div class="login-logo-sub">Planning Métallerie</div>
+      </div>
+    </div>
+    <div class="login-title">Choisissez votre profil</div>
+    <div class="login-profiles">
+      <!-- Super Admin -->
+      <button class="login-profile-btn login-super" onclick="loginAs('KT','Kevin Tomczak','superadmin')">
+        <div class="lp-avatar lp-avatar-super">KT</div>
+        <div class="lp-info">
+          <div class="lp-name">Kevin Tomczak</div>
+          <div class="lp-role">Super Admin · Accès complet + Dashboard</div>
+        </div>
+        <div class="lp-badge lp-badge-super">Super Admin</div>
+      </button>
+      <button class="login-profile-btn login-super" onclick="loginAs('VS','Vincent Stefan','superadmin')">
+        <div class="lp-avatar lp-avatar-super">VS</div>
+        <div class="lp-info">
+          <div class="lp-name">Vincent &amp; Stefan</div>
+          <div class="lp-role">Super Admin · Accès complet + Dashboard</div>
+        </div>
+        <div class="lp-badge lp-badge-super">Super Admin</div>
+      </button>
+      <!-- Admin -->
+      <button class="login-profile-btn login-admin" onclick="loginAs('RC','Richard &amp; Célia','admin')">
+        <div class="lp-avatar lp-avatar-admin">RC</div>
+        <div class="lp-info">
+          <div class="lp-name">Richard &amp; Célia</div>
+          <div class="lp-role">Admin · Planning &amp; dossiers (sans Dashboard)</div>
+        </div>
+        <div class="lp-badge lp-badge-admin">Admin</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== APP ====== -->
+<div class="app-wrapper hidden" id="appWrapper">
+
+<!-- SEARCH OVERLAY -->
+<div class="search-overlay" id="searchOverlay" onclick="closeSearch(event)">
+  <div class="search-modal">
+    <div class="search-header">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="N° dossier, référence, date de commande…" oninput="doSearch()" autocomplete="off"/>
+      <button onclick="closeSearchPanel()" class="search-close-btn">✕</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- NAV DRAWER (burger) -->
+<div class="nav-overlay" id="navOverlay" onclick="closeNavDrawer()"></div>
+<div class="nav-drawer" id="navDrawer">
+  <div class="nav-drawer-header">
+    <div class="nav-drawer-logo"><div class="logo-icon">⚙</div><span>SMF Services</span></div>
+    <button class="nav-drawer-close" onclick="closeNavDrawer()">✕</button>
+  </div>
+  <nav class="nav-drawer-body">
+    <div class="nav-group">
+      <div class="nav-group-title open" onclick="toggleNavGroup(this)"><span>Planning</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="nav-group-items">
+        <button class="nav-item active" onclick="closeNavDrawer()">📅 Planning atelier</button>
+        <!-- Dashboard only for superadmin -->
+        <button class="nav-item nav-dashboard-btn" onclick="openDashboard();closeNavDrawer()" style="display:none">📊 Dashboard KPI</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title open" onclick="toggleNavGroup(this)"><span>Dossiers</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="nav-group-items">
+        <button class="nav-item" onclick="openCreateModal('chantier');closeNavDrawer()">➕ Nouveau dossier</button>
+        <button class="nav-item" onclick="openIAPlanningPanel();closeNavDrawer()">⚡ File IA</button>
+      </div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-title open" onclick="toggleNavGroup(this)"><span>Équipe</span><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div class="nav-group-items" id="navCollabItems"></div>
+    </div>
+    <div class="nav-group-bottom">
+      <button class="nav-item nav-logout" onclick="logout()">← Se déconnecter</button>
+    </div>
+  </nav>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo">
+      <button class="sb-burger" onclick="openNavDrawer()"><span></span><span></span><span></span></button>
+      <span class="sb-logo-text">SMF Métallerie</span>
+    </div>
+    <div class="sb-header-right">
+      <button class="dark-toggle" onclick="toggleDarkMode()" title="Mode sombre"></button>
+      <!-- User badge shows current profile -->
+      <button class="sb-user-btn" id="sbUserBtn" onclick="openNavDrawer()" title="Mon profil">KT</button>
+    </div>
+  </div>
+
+  <!-- Vue pills -->
+  <div class="sb-section sb-section-view">
+    <div class="sb-view-pills">
+      <button class="sb-vpill" data-view="jour">Jour</button>
+      <button class="sb-vpill" data-view="semaine">Semaine</button>
+      <button class="sb-vpill active" data-view="mois">Mois</button>
+      <button class="sb-vpill" data-view="annee">Année</button>
+    </div>
+  </div>
+
+  <!-- Mini calendar -->
+  <div class="sb-section">
+    <div class="mini-cal">
+      <div class="mini-cal-header">
+        <button id="miniPrev">‹</button>
+        <span id="miniMonthLabel"></span>
+        <button id="miniNext">›</button>
+      </div>
+      <div class="mini-day-names"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div class="mini-days-grid" id="miniDays"></div>
+    </div>
+  </div>
+
+  <div class="sb-sep"></div>
+
+  <!-- FILTRES — un seul "Collaborateur" dropdown, puis la liste collapsible en dessous -->
+  <div class="sb-section sb-filters-section">
+    <div class="sb-section-label">Filtres &amp; Recherche</div>
+    <button class="sb-search-row" onclick="openSearchPanel()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Rechercher…</span>
+    </button>
+    <div class="sb-filter-row">
+      <svg class="sb-filter-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      <select class="sb-sel" id="filterUrgence" onchange="applyFilters()">
+        <option value="">Urgence</option>
+        <option value="urgent">🔴 Urgent</option>
+        <option value="haute">🟠 Haute</option>
+        <option value="normale">🟢 Normale</option>
+      </select>
+    </div>
+    <div class="sb-filter-row">
+      <svg class="sb-filter-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <select class="sb-sel" id="filterClient" onchange="applyFilters()"><option value="">Clients</option></select>
+    </div>
+    <div class="sb-filter-row">
+      <svg class="sb-filter-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      <select class="sb-sel" id="filterCollab" onchange="applyFilters()"><option value="">Collaborateur</option></select>
+    </div>
+    <div class="sb-filter-row">
+      <svg class="sb-filter-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+      <select class="sb-sel" id="filterRAL" onchange="applyFilters()"><option value="">Coloris RAL</option></select>
+    </div>
+    <div class="sb-filter-row">
+      <svg class="sb-filter-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <select class="sb-sel" id="filterStatut" onchange="applyFilters()">
+        <option value="">Tous les statuts</option>
+        <option value="Planifié">Planifié</option>
+        <option value="En cours de fabrication">En cours de fabrication</option>
+        <option value="En attente du contrôle">En attente du contrôle</option>
+        <option value="En zone tôlerie">En zone tôlerie</option>
+        <option value="Retour Galva">Retour Galva</option>
+        <option value="Retour Laquage">Retour Laquage</option>
+        <option value="Départ Laquage Promerac">Départ Laquage Promerac</option>
+        <option value="Départ Galva">Départ Galva</option>
+        <option value="Disponible">Disponible</option>
+        <option value="Commande livrée">Commande livrée</option>
+        <option value="Terminé">Terminé</option>
+      </select>
+    </div>
+    <!-- Visibilité collaborateurs par checkbox — PAS un 2e filtre dropdown -->
+    <div class="sb-collab-toggle-row" onclick="toggleCollabPanel()">
+      <svg class="sb-filter-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="sb-collab-label">Visibilité collaborateurs</span>
+      <svg class="sb-collab-chev" id="collabChevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>
+    <div class="sb-collab-list hidden" id="collabList"></div>
+  </div>
+
+  <div class="sb-sep"></div>
+
+  <!-- Nouveau dossier -->
+  <div class="sb-section">
+    <button class="sb-btn-create" onclick="openCreateModal('chantier')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nouveau dossier
+    </button>
+  </div>
+
+  <!-- À planifier → ouvre directement le grand panneau -->
+  <div class="sb-section sb-ia-section">
+    <div class="sb-ia-header" onclick="openIAPlanningPanel()">
+      <div class="sb-ia-icon">⚡</div>
+      <div class="sb-ia-title-wrap">
+        <span class="sb-ia-title">À planifier</span>
+      </div>
+      <span class="sb-ia-badge" id="iaQueueBadge">0</span>
+      <svg class="chevron-ia" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  </div>
+
+  <!-- Footer — Dashboard uniquement pour superadmin -->
+  <div class="sb-footer">
+    <a href="dashboard.html" target="_blank" class="sb-footer-dashboard sb-dashboard-link" style="display:none">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard KPI
+    </a>
+    <div class="sb-footer-user" id="sbFooterUser"></div>
+    <span class="sb-footer-version">SMF Planning · v2.0</span>
+  </div>
+</aside>
+
+<!-- MAIN — pas de cal-header sur desktop, navigation dans la sidebar -->
+<main class="main" id="main">
+
+  <!-- Topbar mobile uniquement -->
+  <div class="mobile-topbar" id="mobileTopbar">
+    <div class="mobile-top-row">
+      <button class="mobile-burger" onclick="openNavDrawer()"><span></span><span></span><span></span></button>
+      <span class="mobile-title">SMF Planning</span>
+      <div class="mobile-top-actions">
+        <button class="mob-action-btn" onclick="openSearchPanel()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+        <button class="mob-action-btn" onclick="openIAPlanningPanel()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="mob-badge" id="mobIABadge" style="display:none"></span></button>
+        <button class="mob-action-btn" onclick="toggleDarkMode()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      </div>
+    </div>
+    <div class="mobile-view-row">
+      <button class="mob-vpill" data-view="jour">Jour</button>
+      <button class="mob-vpill" data-view="semaine">Sem.</button>
+      <button class="mob-vpill active" data-view="mois">Mois</button>
+      <button class="mob-vpill" data-view="annee">Année</button>
+      <button class="mob-filter-btn" onclick="toggleMobileFilter()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg> Filtres</button>
+    </div>
+    <div class="mobile-filter-bar hidden" id="mobileFilterBar">
+      <select class="mob-sel" id="mobFilterUrgence" onchange="applyMobileFilter()"><option value="">Urgence</option><option value="urgent">🔴</option><option value="haute">🟠</option><option value="normale">🟢</option></select>
+      <select class="mob-sel" id="mobFilterClient" onchange="applyMobileFilter()"><option value="">Client</option></select>
+      <select class="mob-sel" id="mobFilterCollab" onchange="applyMobileFilter()"><option value="">Collaborateur</option></select>
+      <select class="mob-sel" id="mobFilterRAL" onchange="applyMobileFilter()"><option value="">RAL</option></select>
+    </div>
+  </div>
+
+  <!-- Barre de navigation calendrier — desktop seulement, épurée (titre + nav) -->
+  <div class="cal-nav-bar" id="calNavBar">
+    <button class="nav-btn" onclick="navigate(-1)">‹</button>
+    <button class="nav-btn today-btn" onclick="goToday()">Aujourd'hui</button>
+    <button class="nav-btn" onclick="navigate(1)">›</button>
+    <h2 class="cal-title" id="calTitle"></h2>
+  </div>
+
+  <div class="cal-area" id="calArea"></div>
+
+  <button class="fab-create" id="fabCreate" onclick="openCreateModal('chantier')" title="Nouveau dossier">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+</main>
+
+<!-- IA PANEL -->
+<div class="ia-panel-overlay" id="iaPanelOverlay" onclick="closeIAPlanningPanel()"></div>
+<div class="ia-panel" id="iaPanel">
+  <div class="ia-panel-header">
+    <div class="ia-panel-title-row">
+      <div class="ia-panel-icon">⚡</div>
+      <div>
+        <div class="ia-panel-title">Planification automatique IA</div>
+        <div class="ia-panel-sub">Urgence → Compétences → Date livraison → Charge équilibrée</div>
+      </div>
+    </div>
+    <button class="ia-panel-close" onclick="closeIAPlanningPanel()">✕</button>
+  </div>
+  <div class="ia-panel-tabs">
+    <button class="ia-tab active" onclick="switchIATab('queue', this)">File d'attente <span class="ia-tab-badge" id="badgeQueue">0</span></button>
+    <button class="ia-tab" onclick="switchIATab('available', this)">Tous les dossiers <span class="ia-tab-badge" id="badgeAvail">0</span></button>
+  </div>
+  <div class="ia-panel-body">
+    <div class="ia-tab-content" id="tabContentQueue">
+      <div class="ia-queue-toolbar">
+        <label class="ia-select-all-check">
+          <input type="checkbox" id="iaPanelSelectAll" onchange="panelToggleSelectAll(this.checked)"/> Tout sélectionner
+        </label>
+        <button class="btn-ia-run" id="btnRunIA" onclick="runIAPlanning()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Générer le planning
+        </button>
+      </div>
+      <div id="iaSuggestions" class="ia-suggestions-area">
+        <div class="ia-intro">
+          <div class="ia-intro-icon">⚡</div>
+          <p>Sélectionnez les dossiers à planifier puis cliquez sur <strong>Générer</strong>.</p>
+          <p class="ia-intro-tip">L'IA respecte les compétences, urgences et dates de livraison.</p>
+        </div>
+      </div>
+      <div id="iaQueueListPanel" class="ia-dossier-list"></div>
+    </div>
+    <div class="ia-tab-content hidden" id="tabContentAvail">
+      <div class="ia-avail-search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="iaAvailSearch" placeholder="N°, référence, date de commande…" oninput="filterAvailList()"/>
+      </div>
+      <div id="iaAvailListPanel" class="ia-dossier-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CREATE -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()"></div>
+<div class="modal" id="modal">
+  <div class="modal-header">
+    <span class="modal-title" id="modalTitle">Nouveau dossier</span>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+</div>
+
+<!-- MODAL DETAIL -->
+<div class="modal-overlay" id="detailOverlay" onclick="closeDetailModal()"></div>
+<div class="modal modal-detail" id="detailModal">
+  <div class="modal-header">
+    <span class="modal-title" id="detailTitle">Détail dossier</span>
+    <button class="modal-close" onclick="closeDetailModal()">✕</button>
+  </div>
+  <div class="modal-body" id="detailBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+</div><!-- end app-wrapper -->
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
